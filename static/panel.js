@@ -25,6 +25,7 @@ export class TranslatePanel {
     };
 
     this.abort = null;
+    this.gen = 0;              // 请求代号，旧流式响应不得再写入结果框
     this.srcText = '';
     this.srcPageNo = null;
     this.outText = '';
@@ -147,6 +148,8 @@ export class TranslatePanel {
     this.abort?.abort();
     const ac = new AbortController();
     this.abort = ac;
+    // 代号：每次重译自增。旧流式请求即便还有残余 chunk 到达，也不会再写进结果框。
+    const gen = ++this.gen;
 
     // 重译/换服务商/换语言时先清空上一次结果，避免新译文追加在旧译文后面
     this.outText = '';
@@ -168,9 +171,10 @@ export class TranslatePanel {
       target_lang: this.targetLang || undefined,
     };
 
-    this._stream(payload, ac.signal)
+    this._stream(payload, ac.signal, gen)
       .catch((err) => {
         if (err?.name === 'AbortError') return;
+        if (gen !== this.gen) return;
         this._fail(err?.message || String(err));
       })
       .finally(() => {
@@ -178,10 +182,12 @@ export class TranslatePanel {
       });
   }
 
-  async _stream(payload, signal) {
+  async _stream(payload, signal, gen) {
     let started = false;
+    const stale = () => gen !== this.gen;
 
     const handle = (obj) => {
+      if (stale()) return;
       switch (obj.type) {
         case 'start':
           started = true;
@@ -218,6 +224,7 @@ export class TranslatePanel {
     };
 
     await streamSSE('/api/translate/stream', payload, { signal, onEvent: handle });
+    if (stale()) return;
 
     if (this.state === 'streaming' || this.state === 'loading') {
       // 流正常结束但没收到 done —— 视为完成

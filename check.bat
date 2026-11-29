@@ -9,7 +9,7 @@ echo ==================================================
 echo.
 call :chk "static\app.js"     "retranslate"                      "新版：切换服务商后自动重译"
 call :chk "static\app.js"     "ChatPane"                         "新版：接入了问答面板"
-call :chk "static\common.js"  "streamSSE"                        "新版：公共流式请求模块"
+call :chk "static\common.js"  "APP_VERSION"                      "新版：前端带版本号"
 call :chk "static\panel.js"   "streamSSE"                        "新版：翻译走公共流式模块"
 call :chk "static\chat.js"    "streamSSE"                        "新版：问答走公共流式模块"
 call :chk "static\index.html" "data-tab=\"chat\""               "新版：有「问答」标签"

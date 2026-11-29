@@ -8,8 +8,14 @@ import { TranslatePanel } from './panel.js';
 import { SettingsModal } from './settings.js';
 import { ChatPane } from './chat.js';
 import { AnnotManager } from './annot.js';
+import { APP_VERSION } from './common.js';
 
 const $ = (id) => document.getElementById(id);
+
+// 版本标记：界面可见，用来判断浏览器加载的 JS 是不是新的
+window.__ZHIHUAN_VERSION__ = APP_VERSION;
+const verEl = $('appVer');
+if (verEl) verEl.textContent = `v${APP_VERSION}`;
 
 // 图标注入
 document.querySelectorAll('[data-icon]').forEach((el) => {

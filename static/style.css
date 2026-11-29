@@ -96,6 +96,14 @@ input, select { font-family: inherit; color: inherit; }
   padding-left: 8px;
   margin-left: 1px;
 }
+.brand-ver {
+  font-size: 10.5px;
+  color: var(--c-ink-3);
+  opacity: .65;
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
 
 .tb-sep { width: 1px; height: 20px; background: var(--c-line); margin: 0 4px; flex: none; }
 .tb-spacer { flex: 1; }
@@ -921,7 +929,7 @@ kbd {
 
 /* 窄窗口兜底 */
 @media (max-width: 900px) {
-  .brand-sub, .tb-label, .tb-select-label { display: none; }
+  .brand-sub, .brand-ver, .tb-label, .tb-select-label { display: none; }
   .panel { min-width: 320px; }
 }
 
