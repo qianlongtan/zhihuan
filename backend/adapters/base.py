@@ -56,3 +56,29 @@ class BaseAdapter:
     async def test(self) -> str:
         out = await self.translate("The quick brown fox jumps over the lazy dog.", "en", "zh")
         return out.strip()
+
+    # ---------- AI 问答 ----------
+    async def chat(self, context: str, question: str) -> str:
+        raise ProviderError(f"{self.name}：不支持 AI 问答")
+
+    async def stream_chat(self, context: str, question: str) -> AsyncIterator[str]:
+        yield await self.chat(context, question)
+
+
+CHAT_SYSTEM = """你是「知幻」里帮助用户阅读文献的助手。用户正在读一篇文献，会把选中的原文和疑问一起给你。
+
+要求：
+1. 基于给定上下文回答；上下文没有的信息要说明「原文未提及」，不要编造。
+2. 先直接回答问题，再简要展开；解释名词时说清楚它是什么、在上下文里起什么作用。
+3. 用户用中文提问就用中文答，用英文提问就用英文答。
+4. 控制在 300 字以内，除非用户明确要求详细展开。
+5. 术语（尤其英文缩写）首次出现时给出全称和中文译名。
+6. 可以用简单的 Markdown 列表，不要用花哨标题。"""
+
+
+def build_chat_user(context: str, question: str) -> str:
+    ctx = (context or "").strip()
+    q = (question or "").strip()
+    if not ctx:
+        return f"问题：{q}\n\n（没有选中文献内容，请直接按你的知识回答。）"
+    return f"【文献原文】\n{ctx}\n\n【用户问题】\n{q}"

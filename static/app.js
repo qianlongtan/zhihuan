@@ -6,6 +6,7 @@ import { toast } from './toast.js';
 import { PdfView } from './pdfview.js';
 import { TranslatePanel } from './panel.js';
 import { SettingsModal } from './settings.js';
+import { ChatPane } from './chat.js';
 import { AnnotManager } from './annot.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,6 +42,7 @@ const view = new PdfView(reader, pagesEl, {
     if (panelEl.dataset.view === 'notes') switchTab('trans'); // 划词即回翻译视图
     panel.onSelect({ text: sel.text, page: sel.page, auto: state.auto });
     annots?.onSelection(sel);
+    if (panelEl.dataset.view === 'chat') chat.refresh(); // 问答上下文跟着选区更新
   },
   onSelectEmpty() {
     annots?.onSelectEmpty();
@@ -51,6 +53,7 @@ const view = new PdfView(reader, pagesEl, {
   onPage(n, total) {
     $('pageInput').value = n;
     $('pageTotal').textContent = `/ ${total}`;
+    if (panelEl.dataset.view === 'chat') chat.refresh(); // 问答上下文跟着翻页更新
   },
   onScale(s) {
     $('zoomReset').textContent = Math.round(s * 100) + '%';
@@ -196,17 +199,29 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// ─────────────────────────── 标注：翻译/笔记 tab
+// ─────────────────────────── 标注：翻译/笔记/问答 tab
+
+/** 视图名 → 该视图需要显示的面板块（.v-pane 的 id 列表）；翻译视图没有额外块 */
+const VIEW_PANES = {
+  trans: [],
+  notes: ['notesPane'],
+  chat: ['chatPane'],
+};
 
 function switchTab(name) {
+  if (!VIEW_PANES[name]) name = 'trans';
   panelEl.dataset.view = name;
   document.querySelectorAll('.ptab').forEach((b) => {
     const on = b.dataset.tab === name;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', String(on));
   });
-  $('notesPane').hidden = name !== 'notes';
+  const show = VIEW_PANES[name];
+  document.querySelectorAll('.v-pane').forEach((el) => {
+    el.hidden = !show.includes(el.id);
+  });
   if (name === 'notes') annots.renderNotes($('notesPane'));
+  if (name === 'chat') chat.show();
 }
 document.querySelectorAll('.ptab').forEach((b) =>
   b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -398,6 +413,7 @@ async function refreshMeta() {
     panel.sourceLang = settings.source_lang;
     panel.targetLang = settings.target_lang;
     panel.setMockNote(settings.active === 'mock');
+    chat.refresh(); // 问答面板能力/上下文跟上初始配置
   } catch (err) {
     console.error(err);
     toast('无法连接本地服务，请确认已启动', 'error', 5000);
@@ -463,6 +479,9 @@ $('providerSel').addEventListener('change', async (e) => {
     state.settings = j;
     updateProvDot(state.meta, j);
     panel.setMockNote(j.active === 'mock');
+    chat.refresh(); // 切换服务商后实时刷新问答能力提示
+    // 切换服务商：用新配置重译当前选中的内容
+    panel.retranslate();
     toast(`已切换到 ${state.meta.providers.find(p => p.id === id)?.name || id}`, 'success');
   } catch (err) {
     e.target.value = state.settings?.active;
@@ -482,6 +501,7 @@ $('langSel').addEventListener('change', async (e) => {
     if (!res.ok) throw new Error(j.detail || `HTTP ${res.status}`);
     state.settings = j;
     panel.targetLang = j.target_lang;
+    panel.retranslate(); // 换目标语言后按新语言重译当前选中
   } catch (err) {
     toast(`设置语言失败：${err.message}`, 'error');
   }
@@ -510,7 +530,17 @@ const settingsModal = new SettingsModal({
     panel.targetLang = j.target_lang;
     panel.setMockNote(j.active === 'mock');
     $('langSel').value = j.target_lang;
+    chat.refresh(); // 设置里换了服务商，问答面板同步刷新能力提示
   },
+});
+
+// ─────────────────────────── AI 问答面板
+
+const chat = new ChatPane({
+  panel,
+  view,
+  state,
+  openSettings: () => settingsModal.open(),
 });
 
 $('mockGoSettings').addEventListener('click', (e) => {
@@ -526,6 +556,7 @@ panel.emitPageTranslate = async () => {
   try {
     const text = await view.getPageText(n);
     panel.onPageText(n, Promise.resolve(text));
+    if (panelEl.dataset.view === 'chat') chat.refresh(); // 整页翻译会换掉问答上下文
   } catch (err) {
     toast(`读取第 ${n} 页失败：${err.message}`, 'error');
   }
@@ -535,5 +566,5 @@ panel.emitPageTranslate = async () => {
 
 refreshMeta();
 
-// 自测钩子：给 Playwright 断言视图缩放/标注列表/保存路径用（不参与业务逻辑）
-window.__zh = { view, annots, state };
+// 自测钩子：给 Playwright 断言视图缩放/标注列表/保存路径/问答面板用（不参与业务逻辑）
+window.__zh = { view, annots, state, settingsModal, switchTab, chat };

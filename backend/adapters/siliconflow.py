@@ -14,9 +14,6 @@ class SiliconFlowAdapter(OpenAICompatAdapter):
     name = "硅基流动"
     default_base_url = "https://api.siliconflow.cn/v1"
 
-    def _payload(self, text: str, src: str, tgt: str, stream: bool) -> dict:
-        payload = super()._payload(text, src, tgt, stream)
+    def _extra_kwargs(self) -> dict:
         # Qwen3 系默认会先思考，划词场景直接关掉
-        if "Qwen3" in self.model:
-            payload["enable_thinking"] = False
-        return payload
+        return {"enable_thinking": False} if "Qwen3" in self.model else {}

@@ -16,11 +16,8 @@ class DuanyanAdapter(OpenAICompatAdapter):
     name = "书生端砚"
     default_base_url = "https://discovery-api.intern-ai.org.cn/v1"
 
-    def _payload(self, text: str, src: str, tgt: str, stream: bool) -> dict:
-        payload = super()._payload(text, src, tgt, stream)
-        payload["chat_template_kwargs"] = {"enable_thinking": False}
-        payload["max_tokens"] = 4096
-        return payload
+    def _extra_kwargs(self) -> dict:
+        return {"chat_template_kwargs": {"enable_thinking": False}, "max_tokens": 4096}
 
     async def translate(self, text: str, src: str, tgt: str) -> str:
         out = (await super().translate(text, src, tgt)).strip()

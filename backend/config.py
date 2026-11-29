@@ -243,6 +243,15 @@ PROVIDERS: list[dict[str, Any]] = [
 
 PROVIDER_MAP = {p["id"]: p for p in PROVIDERS}
 
+# 支持「AI 问答」的服务商：有 chat 接口且提示词可控。
+# 传统机翻（小牛/火山/百度）只提供 translate，不能用于问答。
+CHAT_PROVIDERS = {
+    "mock", "index_translate", "siliconflow", "duanyan", "zhipu",
+    "xfyun_maas", "openai", "spark", "spark_http",
+}
+for _p in PROVIDERS:
+    _p["chat"] = _p["id"] in CHAT_PROVIDERS
+
 DEFAULT_SETTINGS: dict[str, Any] = {
     "active": "mock",
     "source_lang": "auto",

@@ -15,7 +15,13 @@ from urllib.parse import quote, urlparse
 
 import websockets
 
-from .base import BaseAdapter, ProviderError, build_prompt
+from .base import (
+    CHAT_SYSTEM,
+    BaseAdapter,
+    ProviderError,
+    build_chat_user,
+    build_prompt,
+)
 
 ROUTES = {
     "lite": ("v1.1", "lite"),
@@ -49,7 +55,8 @@ def _build_url(model: str, api_key: str, api_secret: str) -> tuple[str, str]:
 
 
 class SparkAdapter(BaseAdapter):
-    async def stream(self, text: str, src: str, tgt: str) -> AsyncIterator[str]:
+    async def _run(self, messages: list[dict], temperature: float = 0.2,
+                   max_tokens: int = 4096) -> AsyncIterator[str]:
         app_id = self.cfg_str("app_id")
         api_key = self.cfg_str("api_key")
         api_secret = self.cfg_str("api_secret")
@@ -59,17 +66,9 @@ class SparkAdapter(BaseAdapter):
         url, domain = _build_url(self.model or "generalv3.5", api_key, api_secret)
         payload = {
             "header": {"app_id": app_id, "uid": "zhihuan"},
-            "parameter": {
-                "chat": {"domain": domain, "temperature": 0.2, "max_tokens": 4096}
-            },
-            "payload": {
-                "message": {
-                    "text": [
-                        {"role": "system", "content": build_prompt(tgt)},
-                        {"role": "user", "content": text},
-                    ]
-                }
-            },
+            "parameter": {"chat": {"domain": domain, "temperature": temperature,
+                                    "max_tokens": max_tokens}},
+            "payload": {"message": {"text": messages}},
         }
 
         try:
@@ -94,8 +93,31 @@ class SparkAdapter(BaseAdapter):
         except websockets.WebSocketException as e:
             raise ProviderError("讯飞星火：连接失败", str(e)) from e
 
+    async def stream(self, text: str, src: str, tgt: str) -> AsyncIterator[str]:
+        messages = [
+            {"role": "system", "content": build_prompt(tgt)},
+            {"role": "user", "content": text},
+        ]
+        async for delta in self._run(messages):
+            yield delta
+
     async def translate(self, text: str, src: str, tgt: str) -> str:
         parts: list[str] = []
         async for delta in self.stream(text, src, tgt):
             parts.append(delta)
         return "".join(parts).strip()
+
+    # ---------- AI 问答 ----------
+    async def chat(self, context: str, question: str) -> str:
+        parts: list[str] = []
+        async for delta in self.stream_chat(context, question):
+            parts.append(delta)
+        return "".join(parts).strip()
+
+    async def stream_chat(self, context: str, question: str) -> AsyncIterator[str]:
+        messages = [
+            {"role": "system", "content": CHAT_SYSTEM},
+            {"role": "user", "content": build_chat_user(context, question)},
+        ]
+        async for delta in self._run(messages, temperature=0.4, max_tokens=2048):
+            yield delta

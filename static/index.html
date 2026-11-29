@@ -101,9 +101,40 @@
     <div class="panel-tabs" id="panelTabs" role="tablist">
       <button class="ptab active" data-tab="trans" role="tab" aria-selected="true">翻译</button>
       <button class="ptab" data-tab="notes" role="tab" aria-selected="false">笔记<span class="ptab-n" id="notesCount" hidden>0</span></button>
+      <button class="ptab" data-tab="chat" role="tab" aria-selected="false">问答</button>
     </div>
 
-    <div class="notes-pane" id="notesPane" hidden></div>
+    <div class="notes-pane v-pane" id="notesPane" hidden></div>
+
+    <!-- AI 问答 -->
+    <div class="chat-pane v-pane" id="chatPane" hidden>
+      <div class="chat-unsupported" id="chatUnsupported" hidden>
+        <span class="ic cu-ic" data-icon="chat"></span>
+        <p class="cu-title">当前服务商只支持翻译，不支持 AI 问答</p>
+        <p class="cu-sub">问答需要接入大模型服务（星火 / 智谱 / 硅基流动等）</p>
+        <button class="btn" id="btnChatSettings">去设置换服务商</button>
+      </div>
+
+      <div class="chat-body" id="chatBody">
+        <div class="chat-ctx" id="chatCtx" title="问答所依据的原文范围">
+          <span class="ic" data-icon="document"></span>
+          <span class="chat-ctx-text" id="chatCtxText">未打开文档</span>
+        </div>
+
+        <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+
+        <div class="chat-composer">
+          <textarea id="chatInput" rows="3" placeholder="向这篇文献提问…（Enter 发送，Shift+Enter 换行）" aria-label="提问输入框"></textarea>
+          <div class="chat-actions">
+            <span class="chat-status" id="chatStatus" hidden><span class="ic" data-icon="spinner"></span>生成中…</span>
+            <span class="chat-spacer"></span>
+            <button class="btn small" id="chatCancel" hidden>取消</button>
+            <button class="btn small primary" id="chatSend">发送</button>
+          </div>
+          <p class="chat-hint">回答基于当前选中文献内容，模型可能出错</p>
+        </div>
+      </div>
+    </div>
 
     <div class="panel-src" id="srcBlock">
       <button class="src-head" id="srcToggle" aria-expanded="false">

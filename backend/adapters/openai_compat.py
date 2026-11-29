@@ -1,4 +1,7 @@
-"""OpenAI 兼容适配器：智谱 / 讯飞星辰 MaaS / 任意 OpenAI 协议服务。"""
+"""OpenAI 兼容适配器：智谱 / 讯飞星辰 MaaS / 硅基流动 / 书生端砚 / B站 Index-Translate 等。
+
+子类只需覆盖 `_extra_kwargs()` 注入各家特有的采样参数（如 thinking、chat_template_kwargs）。
+"""
 from __future__ import annotations
 
 import json
@@ -6,7 +9,13 @@ from typing import AsyncIterator
 
 import httpx
 
-from .base import BaseAdapter, ProviderError, build_prompt
+from .base import (
+    CHAT_SYSTEM,
+    BaseAdapter,
+    ProviderError,
+    build_chat_user,
+    build_prompt,
+)
 
 
 class OpenAICompatAdapter(BaseAdapter):
@@ -30,38 +39,53 @@ class OpenAICompatAdapter(BaseAdapter):
         h.update(self.extra_headers)
         return h
 
-    def _payload(self, text: str, src: str, tgt: str, stream: bool) -> dict:
+    def _extra_kwargs(self) -> dict:
+        return {}
+
+    def _require_model(self) -> str:
         model = self.model
         if not model:
             raise ProviderError(f"{self.name}：未填写模型名称")
+        return model
+
+    def _payload(self, text: str, src: str, tgt: str, stream: bool) -> dict:
         return {
-            "model": model,
+            "model": self._require_model(),
             "messages": [
                 {"role": "system", "content": build_prompt(tgt)},
                 {"role": "user", "content": text},
             ],
             "temperature": 0.2,
             "stream": stream,
+            **self._extra_kwargs(),
         }
 
-    async def translate(self, text: str, src: str, tgt: str) -> str:
-        payload = self._payload(text, src, tgt, False)
+    def _chat_payload(self, context: str, question: str, stream: bool) -> dict:
+        return {
+            "model": self._require_model(),
+            "messages": [
+                {"role": "system", "content": CHAT_SYSTEM},
+                {"role": "user", "content": build_chat_user(context, question)},
+            ],
+            "temperature": 0.4,
+            "stream": stream,
+            **self._extra_kwargs(),
+        }
+
+    async def _post(self, payload: dict) -> dict:
         try:
             async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
                 r = await client.post(self._url(), json=payload, headers=self._headers())
         except httpx.HTTPError as e:
             raise ProviderError(f"{self.name}：网络请求失败", str(e)) from e
-
         if r.status_code >= 400:
             raise ProviderError(f"{self.name}：HTTP {r.status_code}", _err_text(r))
         try:
-            data = r.json()
-            return data["choices"][0]["message"]["content"].strip()
-        except (KeyError, IndexError, TypeError) as e:
-            raise ProviderError(f"{self.name}：返回格式异常", r.text[:500]) from e
+            return r.json()
+        except json.JSONDecodeError as e:
+            raise ProviderError(f"{self.name}：返回内容无法解析", r.text[:300]) from e
 
-    async def stream(self, text: str, src: str, tgt: str) -> AsyncIterator[str]:
-        payload = self._payload(text, src, tgt, True)
+    async def _sse(self, payload: dict) -> AsyncIterator[str]:
         try:
             async with httpx.AsyncClient(timeout=120, trust_env=False) as client:
                 async with client.stream(
@@ -92,6 +116,29 @@ class OpenAICompatAdapter(BaseAdapter):
                             yield delta
         except httpx.HTTPError as e:
             raise ProviderError(f"{self.name}：网络请求失败", str(e)) from e
+
+    async def translate(self, text: str, src: str, tgt: str) -> str:
+        data = await self._post(self._payload(text, src, tgt, False))
+        try:
+            return data["choices"][0]["message"]["content"].strip()
+        except (KeyError, IndexError, TypeError) as e:
+            raise ProviderError(f"{self.name}：返回格式异常", str(data)[:500]) from e
+
+    async def stream(self, text: str, src: str, tgt: str) -> AsyncIterator[str]:
+        async for piece in self._sse(self._payload(text, src, tgt, True)):
+            yield piece
+
+    # ---------- AI 问答 ----------
+    async def chat(self, context: str, question: str) -> str:
+        data = await self._post(self._chat_payload(context, question, False))
+        try:
+            return data["choices"][0]["message"]["content"].strip()
+        except (KeyError, IndexError, TypeError) as e:
+            raise ProviderError(f"{self.name}：返回格式异常", str(data)[:500]) from e
+
+    async def stream_chat(self, context: str, question: str) -> AsyncIterator[str]:
+        async for piece in self._sse(self._chat_payload(context, question, True)):
+            yield piece
 
 
 def _err_text(r: httpx.Response) -> str:

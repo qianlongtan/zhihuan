@@ -57,3 +57,5 @@ def stats() -> dict:
 def clear() -> None:
     with _conn() as conn:
         conn.execute("DELETE FROM tr")
+        # SQLite 删除行不会归还磁盘页，VACUUM 才能真正缩小 cache.db
+        conn.execute("VACUUM")

@@ -18,11 +18,9 @@ class ZhipuAdapter(OpenAICompatAdapter):
     name = "智谱 GLM"
     default_base_url = "https://open.bigmodel.cn/api/paas/v4"
 
-    def _payload(self, text: str, src: str, tgt: str, stream: bool) -> dict:
-        payload = super()._payload(text, src, tgt, stream)
+    def _extra_kwargs(self) -> dict:
         # GLM-4.5 系列默认开启思考模式，划词翻译要的是低延迟，关掉
-        payload["thinking"] = {"type": "disabled"}
-        return payload
+        return {"thinking": {"type": "disabled"}}
 
 
 class XfyunMaasAdapter(OpenAICompatAdapter):

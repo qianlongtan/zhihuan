@@ -47,4 +47,7 @@ export const ICONS = {
     '<path d="M2.8 2.8h8.1L13.2 5.1v8.1H2.8z"/><path d="M5.3 2.8v3.4h5V2.8M5.3 13.2v-3.9h5.4v3.9"/>'
   ),
   note: svg('<path d="M2.8 2.8h10.4v6.6H7.4l-3.3 3v-3H2.8z"/>'),
+  chat: svg(
+    '<path d="M2.4 3.2h11.2v7.4H7.9L4.6 13.3v-2.7H2.4z"/><path d="M5.2 6h5.6M5.2 8.2h3.8"/>'
+  ),
 };

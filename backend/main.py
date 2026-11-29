@@ -54,6 +54,12 @@ class TestIn(BaseModel):
     values: dict | None = None
 
 
+class ChatIn(BaseModel):
+    context: str = Field("", max_length=30000)
+    question: str = Field(..., min_length=1, max_length=4000)
+    provider: str | None = None
+
+
 # ---------------------------------------------------------------- 元数据 / 设置
 
 @app.get("/api/meta")
@@ -243,6 +249,73 @@ async def translate_stream(body: TranslateIn):
         cache.put(k, out, pid, model)
         yield _sse({"type": "done", "provider": pid, "model": model,
                     "cached": False, "ms": int((time.time() - started) * 1000)})
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# ---------------------------------------------------------------- AI 问答
+
+def _resolve_chat(body: ChatIn):
+    s = load_settings()
+    pid = body.provider or s["active"]
+    if pid not in PROVIDER_MAP:
+        raise HTTPException(400, f"未知服务商：{pid}")
+    if pid != "mock":
+        try:
+            validate_provider(pid, s)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    if not PROVIDER_MAP[pid].get("chat"):
+        raise HTTPException(
+            400,
+            f"{NAMES.get(pid, pid)} 是传统机翻服务，不支持 AI 问答；"
+            "请改用星火 / 智谱 / 硅基流动 / 书生端砚 / Index-Translate / 星辰 MaaS / 自定义 OpenAI",
+        )
+    adapter = build(pid, s)
+    return pid, adapter, body.context, body.question
+
+
+@app.post("/api/chat/stream")
+async def chat_stream(body: ChatIn):
+    try:
+        pid, adapter, context, question = _resolve_chat(body)
+    except HTTPException as e:
+        msg = str(e.detail)
+
+        async def err_gen():
+            yield _sse({"type": "error", "message": msg})
+        return StreamingResponse(err_gen(), media_type="text/event-stream")
+
+    async def gen():
+        started = time.time()
+        parts: list[str] = []
+        try:
+            yield _sse({"type": "start", "provider": pid, "model": adapter.model})
+            async with asyncio.timeout(180):
+                async for delta in adapter.stream_chat(context, question):
+                    parts.append(delta)
+                    yield _sse({"type": "delta", "text": delta})
+        except TimeoutError:
+            yield _sse({"type": "error", "message": "问答超时（180s）"})
+            return
+        except ProviderError as e:
+            msg = f"{e.message}｜{e.detail}" if e.detail else e.message
+            yield _sse({"type": "error", "message": msg})
+            return
+        except Exception as e:
+            yield _sse({"type": "error", "message": f"{type(e).__name__}: {e}"})
+            return
+
+        out = "".join(parts).strip()
+        if not out:
+            yield _sse({"type": "error", "message": "服务商返回空结果"})
+            return
+        yield _sse({"type": "done", "provider": pid, "model": adapter.model,
+                    "ms": int((time.time() - started) * 1000)})
 
     return StreamingResponse(
         gen(),
