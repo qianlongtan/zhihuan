@@ -481,8 +481,13 @@ $('providerSel').addEventListener('change', async (e) => {
     panel.setMockNote(j.active === 'mock');
     chat.refresh(); // 切换服务商后实时刷新问答能力提示
     // 切换服务商：用新配置重译当前选中的内容
-    panel.retranslate();
-    toast(`已切换到 ${state.meta.providers.find(p => p.id === id)?.name || id}`, 'success');
+    const nm = state.meta.providers.find(p => p.id === id)?.name || id;
+    if (panel.lastPayload) {
+      panel.retranslate();
+      toast(`已用「${nm}」重新翻译`, 'success');
+    } else {
+      toast(`已切换到「${nm}」，选中一段文字即可翻译`, 'success');
+    }
   } catch (err) {
     e.target.value = state.settings?.active;
     toast(`切换失败：${err.message}`, 'error', 4500);
@@ -501,7 +506,11 @@ $('langSel').addEventListener('change', async (e) => {
     if (!res.ok) throw new Error(j.detail || `HTTP ${res.status}`);
     state.settings = j;
     panel.targetLang = j.target_lang;
-    panel.retranslate(); // 换目标语言后按新语言重译当前选中
+    if (panel.lastPayload) {
+      panel.retranslate(); // 换目标语言后按新语言重译当前选中
+      const ln = state.meta.languages.find(l => l.code === j.target_lang)?.name || j.target_lang;
+      toast(`已按「${ln}」重新翻译`, 'success');
+    }
   } catch (err) {
     toast(`设置语言失败：${err.message}`, 'error');
   }
@@ -523,6 +532,7 @@ renderAuto();
 
 const settingsModal = new SettingsModal({
   onSaved(j) {
+    const prevActive = state.settings?.active;
     state.settings = j;
     renderProviderSelect(state.meta, j);
     updateProvDot(state.meta, j);
@@ -531,6 +541,14 @@ const settingsModal = new SettingsModal({
     panel.setMockNote(j.active === 'mock');
     $('langSel').value = j.target_lang;
     chat.refresh(); // 设置里换了服务商，问答面板同步刷新能力提示
+    // 设置里换了服务商/语言：用新配置重译当前选中的内容（无选中时自动跳过）
+    const nm = state.meta.providers.find(p => p.id === j.active)?.name || j.active;
+    if (panel.lastPayload) {
+      panel.retranslate();
+      if (j.active !== prevActive) toast(`已用「${nm}」重新翻译`, 'success');
+    } else if (j.active !== prevActive) {
+      toast(`已切换到「${nm}」，选中一段文字即可翻译`, 'success');
+    }
   },
 });
 
@@ -567,4 +585,4 @@ panel.emitPageTranslate = async () => {
 refreshMeta();
 
 // 自测钩子：给 Playwright 断言视图缩放/标注列表/保存路径/问答面板用（不参与业务逻辑）
-window.__zh = { view, annots, state, settingsModal, switchTab, chat };
+window.__zh = { view, annots, state, settingsModal, switchTab, chat, panel };

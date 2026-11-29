@@ -337,6 +337,20 @@ async def cache_clear():
 
 # ---------------------------------------------------------------- 静态资源
 
+@app.middleware("http")
+async def no_cache_assets(request, call_next):
+    """前端代码改动后浏览器必须拿到新版本，别用缓存的旧 JS。"""
+    resp = await call_next(request)
+    path = request.url.path
+    if path == "/" or (
+        path.startswith("/static/")
+        and "/vendor/" not in path
+        and path.endswith((".js", ".mjs", ".css", ".html"))
+    ):
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
+    return resp
+
+
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
