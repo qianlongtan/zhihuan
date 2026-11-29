@@ -38,11 +38,12 @@ if not exist "%VENV%\Scripts\python.exe" (
     exit /b 1
   )
   echo   安装依赖（约 20MB，只需一次）…
-  "%VENV%\Scripts\python.exe" -m pip install --upgrade pip >nul 2>nul
-  "%VENV%\Scripts\python.exe" -m pip install -r requirements.txt
+  set "MIRROR=https://pypi.tuna.tsinghua.edu.cn/simple"
+  "%VENV%\Scripts\python.exe" -m pip install --upgrade pip -i %MIRROR% >nul 2>nul
+  "%VENV%\Scripts\python.exe" -m pip install -r requirements.txt -i %MIRROR% --timeout 60
   if errorlevel 1 (
-    echo   默认源失败，改用清华镜像重试…
-    "%VENV%\Scripts\python.exe" -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+    echo   镜像失败，改用官方源重试…
+    "%VENV%\Scripts\python.exe" -m pip install -r requirements.txt --timeout 60
     if errorlevel 1 (
       echo.
       echo   依赖安装失败，请检查网络后重试。
