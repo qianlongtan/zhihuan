@@ -9,8 +9,9 @@ echo ==================================================
 echo.
 call :chk "static\app.js"     "retranslate"                      "新版：切换服务商后自动重译"
 call :chk "static\app.js"     "ChatPane"                         "新版：接入了问答面板"
-call :chk "static\panel.js"   "this.el.resultText.textContent = ''"  "新版：重译前清空旧译文"
-call :chk "static\chat.js"    "chatSend"                         "新版：问答面板脚本"
+call :chk "static\common.js"  "streamSSE"                        "新版：公共流式请求模块"
+call :chk "static\panel.js"   "streamSSE"                        "新版：翻译走公共流式模块"
+call :chk "static\chat.js"    "streamSSE"                        "新版：问答走公共流式模块"
 call :chk "static\index.html" "data-tab=\"chat\""               "新版：有「问答」标签"
 call :chk "static\index.html" "id=\"chatPane\""                 "新版：有问答容器"
 call :chk "static\style.css"  ".chat-pane"                       "新版：问答样式"

@@ -6,6 +6,7 @@
  */
 import { ICONS } from './icons.js';
 import { toast } from './toast.js';
+import { esc, streamSSE } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -178,25 +179,6 @@ export class TranslatePanel {
   }
 
   async _stream(payload, signal) {
-    const res = await fetch('/api/translate/stream', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal,
-    });
-
-    if (!res.ok) {
-      let detail = '';
-      try {
-        const j = await res.json();
-        detail = j.detail || JSON.stringify(j);
-      } catch { detail = `HTTP ${res.status}`; }
-      throw new Error(detail);
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = '';
     let started = false;
 
     const handle = (obj) => {
@@ -235,24 +217,7 @@ export class TranslatePanel {
       }
     };
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      let idx;
-      // SSE 帧以空行分隔：每行 `data: {json}\n\n`
-      while ((idx = buf.search(/\n\n|\r\n\r\n/)) !== -1) {
-        const m = buf.match(/\r?\n\r?\n/);
-        const frame = buf.slice(0, idx);
-        buf = buf.slice(idx + m[0].length);
-        for (const line of frame.split(/\r?\n/)) {
-          if (!line.startsWith('data:')) continue;
-          const json = line.slice(5).trim();
-          if (!json) continue;
-          try { handle(JSON.parse(json)); } catch { /* 跳过坏帧 */ }
-        }
-      }
-    }
+    await streamSSE('/api/translate/stream', payload, { signal, onEvent: handle });
 
     if (this.state === 'streaming' || this.state === 'loading') {
       // 流正常结束但没收到 done —— 视为完成
@@ -352,14 +317,7 @@ export class TranslatePanel {
   }
 
   /** 空闲时提示文案 */
-  setIdleHint() { this._show('idle'); }
-
   setMockNote(show) {
     this.el.mockNote.hidden = !show;
   }
-}
-
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

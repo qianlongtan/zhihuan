@@ -3,6 +3,7 @@
  */
 import { ICONS } from './icons.js';
 import { toast } from './toast.js';
+import { esc } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -402,11 +403,6 @@ function fillSelect(sel, items, value) {
 function formatSize(kb) {
   if (kb == null) return '–';
   return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
-}
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
