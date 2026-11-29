@@ -147,6 +147,11 @@ export class TranslatePanel {
     const ac = new AbortController();
     this.abort = ac;
 
+    // 重译/换服务商/换语言时先清空上一次结果，避免新译文追加在旧译文后面
+    this.outText = '';
+    this.el.resultText.textContent = '';
+    this.el.caret.hidden = true;
+
     this.state = 'loading';
     this._show('loading');
     this._setStatus(
