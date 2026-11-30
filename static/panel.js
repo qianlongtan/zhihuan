@@ -4,12 +4,12 @@
  *  - 手工解析 fetch ReadableStream 的 SSE（EventSource 不支持 POST）；
  *  - 原文可折叠，译文逐字追加，出错保留可重试。
  */
-import { ICONS } from './icons.js?v=2026-11-30.4';
-import { toast } from './toast.js?v=2026-11-30.4';
-import { esc, streamSSE } from './common.js?v=2026-11-30.4';
+import { ICONS } from './icons.js?v=2026-11-30.5';
+import { toast } from './toast.js?v=2026-11-30.5';
+import { esc, streamSSE } from './common.js?v=2026-11-30.5';
 
 /** 本文件自己的版本号：顶栏会显示，混用新旧文件时一眼能看出来。 */
-export const PANEL_VERSION = '2026-11-30.4';
+export const PANEL_VERSION = '2026-11-30.5';
 
 const $ = (id) => document.getElementById(id);
 

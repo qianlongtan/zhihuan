@@ -8,7 +8,7 @@ import {
   PDFNumber,
   PDFString,
   PDFHexString,
-} from './vendor/pdf-lib/pdf-lib.esm.js?v=2026-11-30.4';
+} from './vendor/pdf-lib/pdf-lib.esm.js?v=2026-11-30.5';
 
 const AUTHOR = '知幻';
 const DEFAULT_COLOR = [1, 0.93, 0.23]; // 缺省荧光黄

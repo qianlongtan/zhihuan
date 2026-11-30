@@ -6,8 +6,8 @@
  *    绝不把未转义文本塞进 innerHTML；
  *  - 当前服务商 chat=false 时整块降级为说明，切换服务商后实时刷新。
  */
-import { toast } from './toast.js?v=2026-11-30.4';
-import { esc, streamSSE } from './common.js?v=2026-11-30.4';
+import { toast } from './toast.js?v=2026-11-30.5';
+import { esc, streamSSE } from './common.js?v=2026-11-30.5';
 
 const $ = (id) => document.getElementById(id);
 
@@ -261,6 +261,21 @@ export class ChatPane {
     if (!this.abort) return;
     this.abort.abort();
     this.abort = null;
+  }
+
+  /** 换文献时调用：中断在途回答，清空历史与全文缓存，只留首条欢迎语 */
+  reset() {
+    this.cancel();
+    this._setBusy(false);
+    this._docCache = null;
+    this._docRef = null;
+    this._docTrunc = false;
+    this._docLoading = false;
+    this._stick = true;
+    this.el.input.value = '';
+    this.el.msgs.textContent = '';
+    this._addAssistant(WELCOME, { welcome: true });
+    this._renderCtx();
   }
 
   _setBusy(b) {

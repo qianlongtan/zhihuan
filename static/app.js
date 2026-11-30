@@ -1,15 +1,15 @@
 /**
  * 知幻 · 应用入口：组装顶栏、阅读视图、译文面板、设置弹窗。
  */
-import { ICONS } from './icons.js?v=2026-11-30.4';
-import { toast } from './toast.js?v=2026-11-30.4';
-import { PdfView } from './pdfview.js?v=2026-11-30.4';
-import { TranslatePanel } from './panel.js?v=2026-11-30.4';
-import { SettingsModal } from './settings.js?v=2026-11-30.4';
-import { ChatPane } from './chat.js?v=2026-11-30.4';
-import { AnnotManager } from './annot.js?v=2026-11-30.4';
-import { APP_VERSION } from './common.js?v=2026-11-30.4';
-import * as panelModule from './panel.js?v=2026-11-30.4';
+import { ICONS } from './icons.js?v=2026-11-30.5';
+import { toast } from './toast.js?v=2026-11-30.5';
+import { PdfView } from './pdfview.js?v=2026-11-30.5';
+import { TranslatePanel } from './panel.js?v=2026-11-30.5';
+import { SettingsModal } from './settings.js?v=2026-11-30.5';
+import { ChatPane } from './chat.js?v=2026-11-30.5';
+import { AnnotManager } from './annot.js?v=2026-11-30.5';
+import { APP_VERSION } from './common.js?v=2026-11-30.5';
+import * as panelModule from './panel.js?v=2026-11-30.5';
 
 const $ = (id) => document.getElementById(id);
 
@@ -114,6 +114,7 @@ async function openFile(file, handle = null) {
     document.title = `${file.name} · 知幻`;
     panel.clear();
     await view.load(buf);
+    chat.reset(); // 换文献：问答历史与上下文缓存一并清空
     await annots.setDoc({ fileName: file.name, size: file.size, lastModified: file.lastModified });
     $('saveDot').hidden = true;
     toast(`已打开 ${file.name}（${view.numPages} 页）`, 'success');
