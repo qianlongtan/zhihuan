@@ -9,13 +9,24 @@ import { SettingsModal } from './settings.js';
 import { ChatPane } from './chat.js';
 import { AnnotManager } from './annot.js';
 import { APP_VERSION } from './common.js';
+import * as panelModule from './panel.js';
 
 const $ = (id) => document.getElementById(id);
 
-// 版本标记：界面可见，用来判断浏览器加载的 JS 是不是新的
-window.__ZHIHUAN_VERSION__ = APP_VERSION;
+// 版本标记：界面可见，用来判断浏览器加载的 JS 是不是新的。
+// p 后缀来自 panel.js 自身；显示 pOLD 表示 panel.js 还是旧文件（其它文件再新也没用）。
+const PANEL_VERSION = panelModule.PANEL_VERSION || 'OLD';
+window.__ZHIHUAN_VERSION__ = `${APP_VERSION}/${PANEL_VERSION}`;
 const verEl = $('appVer');
-if (verEl) verEl.textContent = `v${APP_VERSION}`;
+if (verEl) {
+  verEl.textContent = `v${APP_VERSION} · p${PANEL_VERSION}`;
+  if (PANEL_VERSION === 'OLD') {
+    verEl.style.color = 'var(--c-err)';
+    verEl.style.opacity = '1';
+    verEl.title = 'panel.js 还是旧文件，请重新复制 static 文件夹';
+    setTimeout(() => toast('panel.js 是旧文件（顶栏显示 pOLD），请重新复制 static 文件夹后再刷新', 'error', 9000), 600);
+  }
+}
 
 // 图标注入
 document.querySelectorAll('[data-icon]').forEach((el) => {

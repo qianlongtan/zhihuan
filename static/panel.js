@@ -8,6 +8,9 @@ import { ICONS } from './icons.js';
 import { toast } from './toast.js';
 import { esc, streamSSE } from './common.js';
 
+/** 本文件自己的版本号：顶栏会显示，混用新旧文件时一眼能看出来。 */
+export const PANEL_VERSION = '2026-11-30.2';
+
 const $ = (id) => document.getElementById(id);
 
 export class TranslatePanel {
