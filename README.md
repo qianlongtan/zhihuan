@@ -2,9 +2,20 @@
 
 左边读 PDF，鼠标选中就翻译，右边出译文。可同时接入多家翻译服务，密钥只存在本机。
 
+> 当前版本 **v2026-11-30.4** · [更新日志](CHANGELOG.md)
+
 > **完全免费，下载即用。** 内置 **B站 Index-Translate** 公共翻译接口——不用注册、不用申请 API Key、不花一分钱，装好打开就能翻译。想换更强的模型时，再填自己的密钥。
 
 ![界面](docs/screenshot.png)
+
+## 本次更新（2026-11-30）
+
+- **问答支持三档上下文**：选中 / 当前页 / 全文，默认自动，没选中就退到当前页。
+- **新增「清译文」按钮**：换服务商时只清右侧译文、保留原文，从空白处重新翻译。
+- **体积减半**：后端改用 Starlette，依赖 19 → 11；pdf.js 删掉无用文件，16MB → 4.4MB。压缩包 **2.7MB**。
+- **修复切换服务商后译文追加**：旧流式响应不会再写进结果框。
+- **修复 Edge 缓存**：前端资源带版本号，服务端不再回 304，旧模块不可能被复用。
+- **顶栏版本号**：`v2026-11-30.4 · p2026-11-30.4`，`pOLD` 表示面板文件是旧的。
 
 ## 快速开始
 
@@ -28,7 +39,7 @@ cd zhihuan
 
 如果把整个文件夹从 Linux 拷到 Windows，`start.bat` 会发现 `.venv` 是 Linux 的，自动改用 `.venv-win`，不会冲突。
 
-复制后如果界面还是旧版（没有「问答」标签、切换服务商后译文接在旧译文后面、问答点不开），先看顶栏产品名后面那行小版本号：**不是 `v2026-11-30.3 · p2026-11-30.3` 就说明浏览器加载的还是旧文件**（`p` 后面的数字由 `panel.js` 自己打印，显示 `pOLD` 就是译文面板还是旧版）。**双击 `check.bat`** 会逐项列出哪些文件仍是旧版；修复方式是先把 Windows 上的旧 `zhihuan` 文件夹整个删掉，再把最新文件夹整个复制过去（复制时选「全部替换」），最后关掉黑窗口重新双击 `start.bat`。
+复制后如果界面还是旧版（没有「问答」标签、切换服务商后译文接在旧译文后面、问答点不开），先看顶栏产品名后面那行小版本号：**不是 `v2026-11-30.4 · p2026-11-30.4` 就说明浏览器加载的还是旧文件**（`p` 后面的数字由 `panel.js` 自己打印，显示 `pOLD` 就是译文面板还是旧版，会变红提示）。修复方式是先把 Windows 上的旧 `zhihuan` 文件夹整个删掉，再把最新文件夹整个复制过去（复制时选「全部替换」），最后关掉黑窗口重新双击 `start.bat`。
 
 Edge 有时会把旧的 ES module 一直留在缓存里，连 Ctrl+F5 都不换。新版本给所有前端脚本的 URL 加了 `?v=版本号`，并让服务端对静态文件忽略条件请求（不再回 304），旧缓存因此不可能再被复用；换版本后正常刷新即可。
 
@@ -38,13 +49,17 @@ Edge 有时会把旧的 ES module 一直留在缓存里，连 Ctrl+F5 都不换�
 
 ### 打包成 exe（可选）
 
-在 Windows 上装好 Python 后，项目根目录执行一次：
+先按上面的方式成功启动过一次（依赖已装好），然后任选一种：
 
-```bat
-start.bat --build
-```
+- **双击 `build.bat`**（推荐，不用敲命令）
+- PowerShell：`.\start.bat --build`
+- cmd：`start.bat --build`
+
+> PowerShell 不会从当前目录加载命令，必须写 `.\start.bat`；直接输入 `start.bat` 会报「无法将 start.bat 项识别为 cmdlet」。双击文件、或在 cmd 里执行则不需要这个前缀。
 
 会生成 `dist\Zhihuan\Zhihuan.exe`，之后不再需要 Python，直接把 `dist\Zhihuan` 整个文件夹拷走即可（首次运行会在旁边生成 `data\` 存配置和缓存）。
+
+注意：exe 会把 `static` 前端打进自己内部，之后单独替换外面的 `static` 文件夹不会生效，改了前端必须重新打包。
 
 
 ## 支持的翻译服务
@@ -70,13 +85,14 @@ start.bat --build
 - 连续滚动阅读，长文档按需渲染（不会一次画几百页）
 - 划词即译，流式输出；支持整页翻译
 - 「清译文」只清空右侧译文、保留上面的原文，换服务商后从空白处重新翻译；垃圾桶才是全清
+- **AI 问答**：右侧「问答」tab，可切换「选中 / 当前页 / 全文」三种上下文，回答流式输出
 - **划词高亮 + 备忘录**：4 种荧光笔颜色，可给任意高亮写笔记，右侧「笔记」tab 汇总全文标注
 - **Ctrl+S 保存回 PDF**：把高亮/便签写成真实的 PDF 注释（`/Highlight`、`/Text`），Acrobat、Edge、macOS 预览都能看到
-- **AI 问答**：右侧「问答」tab，基于你选中的原文向大模型提问，流式回答
 - PDF 断行、断词连字符自动合并（`inter-\nnational` → `international`），中文之间不会留空格
 - 翻译结果本地缓存（SQLite），同一句不重复计费
 - 设置页每家服务可单独「测试连接」，直接看到耗时和返回样例
 - 面板宽度、缩放、自动翻译开关会记住
+- 顶栏显示 `v… · p…` 版本号，一眼看出浏览器加载的是不是最新前端
 
 ## 密钥与隐私
 
@@ -122,24 +138,28 @@ start.bat --build
 
 ```
 zhihuan/
-├── start.sh               # 启动脚本
+├── start.sh / start.bat   # 一键启动（Windows 用 start.bat）
+├── build.bat              # 一键打包 exe
 ├── run.py                 # 起服务 + 开浏览器
-├── requirements.txt
+├── requirements.txt       # 4 个直接依赖，共 11 个包
 ├── backend/
-│   ├── main.py            # HTTP 接口
+│   ├── main.py            # HTTP 接口（Starlette）
 │   ├── config.py          # 设置与厂商字段定义
 │   ├── cache.py           # SQLite 翻译缓存
 │   ├── textprep.py        # PDF 文本清洗
 │   └── adapters/          # 每家一个适配器
 │       ├── base.py        # BaseAdapter / 翻译提示词
 │       ├── openai_compat.py
-│       ├── niutrans.py
-│       ├── volc.py
-│       ├── spark.py
+│       ├── niutrans.py  volc.py  baidu.py
+│       ├── spark.py  spark_http / duanyan.py
+│       ├── siliconflow.py  index_translate.py
 │       └── mock.py
+├── tools/stamp.py         # 发版时给资源地址打版本号
 ├── data/                  # config.json / cache.db（运行时生成）
-└── static/                # 前端 + 本地化 PDF.js
+└── static/                # 前端 + 本地化 PDF.js（已精简到 4.4MB）
 ```
+
+体积：压缩包 2.7MB；解压后程序本体约 7MB，首次启动自动下载依赖约 10MB。`.venv` / `.venv-win` 是自动生成的环境，传输或备份时不用拷。
 
 ## 发版
 
