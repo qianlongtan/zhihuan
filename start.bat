@@ -41,7 +41,7 @@ if not exist "%VENV%\Scripts\python.exe" (
 
 rem 依赖单独判断：venv 已存在但依赖没装好（上次安装失败）时也要补装
 if not exist "%VENV%\Lib\site-packages\fastapi" (
-  echo   安装依赖（约 20MB，只需一次）…
+  echo   安装依赖（约 10MB，只需一次）…
   "%VENV%\Scripts\python.exe" -m pip install --upgrade pip -i https://pypi.tuna.tsinghua.edu.cn/simple >nul 2>nul
   "%VENV%\Scripts\python.exe" -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple --timeout 15
   if errorlevel 1 (

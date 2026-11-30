@@ -1,5 +1,4 @@
-fastapi
+starlette>=0.37
 uvicorn
 httpx
 websockets
-python-multipart

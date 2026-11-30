@@ -22,7 +22,7 @@ cd zhihuan
 
 1. 装 [Python 3.10+](https://www.python.org/downloads/)，安装时勾选 **Add python.exe to PATH**。
 2. 双击 **`start.bat`**。
-3. 首次会自动建环境、装依赖（约 20MB，一两分钟），之后每次双击直接启动并打开浏览器。
+3. 首次会自动建环境、装依赖（约 10MB，一两分钟），之后每次双击直接启动并打开浏览器。
 
 不需要 Node/npm，PDF.js 已随包附带；也不用开命令行，双击即可。启动后黑窗口别关，关掉就等于退出程序。
 
