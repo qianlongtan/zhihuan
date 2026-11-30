@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知幻 · PDF 划词翻译</title>
   <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=2026-11-30.3">
+<link rel="stylesheet" href="/static/style.css?v=2026-11-30.4">
 </head>
 <body>
 
@@ -117,8 +117,13 @@
       </div>
 
       <div class="chat-body" id="chatBody">
-        <div class="chat-ctx" id="chatCtx" title="问答所依据的原文范围">
+        <div class="chat-ctx" id="chatCtx">
           <span class="ic" data-icon="document"></span>
+          <div class="ctx-seg" id="ctxSeg" role="group" aria-label="问答上下文范围">
+            <button type="button" class="ctx-btn" data-mode="auto" title="自动：优先用选中的文字，没有选中就用当前页">选中</button>
+            <button type="button" class="ctx-btn" data-mode="page" title="只用当前页的整页文字">当前页</button>
+            <button type="button" class="ctx-btn" data-mode="doc" title="整篇文档；超过 3 万字会截断">全文</button>
+          </div>
           <span class="chat-ctx-text" id="chatCtxText">未打开文档</span>
         </div>
 
@@ -249,7 +254,7 @@
   // 避免「界面能看、按钮全没反应」时看不出原因。
   window.__zhBoot = { ok: false, build: '2026-11-30' };
   try {
-    await import('/static/app.js?v=2026-11-30.3');
+    await import('/static/app.js?v=2026-11-30.4');
     window.__zhBoot.ok = true;
     console.log('[知幻] 启动成功 build 2026-11-30 |', location.href,
                 '| chat=', !!window.__zh?.chat);

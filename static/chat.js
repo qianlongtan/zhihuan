@@ -6,8 +6,8 @@
  *    绝不把未转义文本塞进 innerHTML；
  *  - 当前服务商 chat=false 时整块降级为说明，切换服务商后实时刷新。
  */
-import { toast } from './toast.js?v=2026-11-30.3';
-import { esc, streamSSE } from './common.js?v=2026-11-30.3';
+import { toast } from './toast.js?v=2026-11-30.4';
+import { esc, streamSSE } from './common.js?v=2026-11-30.4';
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,12 +38,18 @@ export class ChatPane {
     this.abort = null;
     this.supported = true;
     this._stick = true; // 消息列表是否贴底（用户上翻则暂停自动跟随）
+    this.ctxMode = 'auto';   // auto（选中优先，退回当前页）| page | doc
+    this._docCache = null;   // 全文文本（截断后）
+    this._docRef = null;     // 缓存对应的 doc 实例，换文档即失效
+    this._docTrunc = false;
+    this._docLoading = false;
 
     this.el = {
       pane: $('chatPane'),
       unsupported: $('chatUnsupported'),
       body: $('chatBody'),
       ctxText: $('chatCtxText'),
+      ctxBtns: [...document.querySelectorAll('#ctxSeg .ctx-btn')],
       msgs: $('chatMsgs'),
       input: $('chatInput'),
       send: $('chatSend'),
@@ -52,6 +58,9 @@ export class ChatPane {
     };
 
     $('btnChatSettings').addEventListener('click', () => this.openSettings?.());
+    for (const b of this.el.ctxBtns) {
+      b.addEventListener('click', () => this.setMode(b.dataset.mode));
+    }
     this.el.send.addEventListener('click', () => this.send());
     this.el.cancel.addEventListener('click', () => this.cancel());
     this.el.input.addEventListener('keydown', (e) => {
@@ -80,6 +89,11 @@ export class ChatPane {
 
   /** 服务商 / 原文 / 页码变化后调用，实时刷新能力与上下文提示 */
   refresh() {
+    if (this._docRef && this._docRef !== this.view.doc) {
+      this._docCache = null;
+      this._docRef = null;
+      this._docTrunc = false;
+    }
     this._renderCapability();
     this._renderCtx();
   }
@@ -94,32 +108,82 @@ export class ChatPane {
     this.el.body.hidden = !supported;
   }
 
+  setMode(mode) {
+    if (!['auto', 'page', 'doc'].includes(mode)) return;
+    this.ctxMode = mode;
+    if (mode === 'doc' && (!this._docCache || this._docRef !== this.view.doc)) this._loadDoc();
+    this._renderCtx();
+  }
+
   _renderCtx() {
+    const mode = this.ctxMode || 'auto';
+    for (const b of this.el.ctxBtns) b.classList.toggle('active', b.dataset.mode === mode);
+
+    const page = this.view.current;
     let text;
     if (!this.view.doc) {
       text = '未打开文档 · 回答基于模型自身知识';
+    } else if (mode === 'doc') {
+      text = this._docLoading ? '全文 · 读取中…'
+        : this._docCache ? `全文 · ${this._docCache.length} 字${this._docTrunc ? '（已截断）' : ''}`
+        : '全文 · 待读取';
+    } else if (mode === 'page') {
+      text = `当前页 · 第 ${page} 页 · 整页`;
     } else if (this.panel.srcText) {
-      const page = this.panel.srcPageNo || this.view.current;
+      const p = this.panel.srcPageNo || page;
       text = this.panel.lastPayload?.wholePage
-        ? `第 ${page} 页 · 整页`
-        : `第 ${page} 页 · 选中文本 ${this.panel.srcText.length} 字`;
+        ? `第 ${p} 页 · 整页`
+        : `第 ${p} 页 · 选中文本 ${this.panel.srcText.length} 字`;
     } else {
-      text = `第 ${this.view.current} 页 · 整页`;
+      text = `无选中 · 第 ${page} 页 · 整页`;
     }
     this.el.ctxText.textContent = text;
   }
 
-  /** 问答上下文：划词原文 > 当前页整页（截断） > 空 */
-  async _context() {
-    if (this.panel.srcText) return this.panel.srcText;
+  async _rawPageText(n) {
     try {
-      const t = await this.view.getPageText(this.view.current);
-      const s = String(t || '').trim();
-      if (s) return s.slice(0, CTX_LIMIT);
+      return String(await this.view.getPageText(n) || '').trim();
     } catch (err) {
-      console.warn('[chat] 读取整页文本失败：', err);
+      console.warn(`[chat] 读取第 ${n} 页文本失败：`, err);
+      return '';
     }
-    return '';
+  }
+
+  async _pageText(n) {
+    return (await this._rawPageText(n)).slice(0, CTX_LIMIT);
+  }
+
+  /** 拼接全文；凑够上限即停，避免上百页文档白读 */
+  async _loadDoc() {
+    const doc = this.view.doc;
+    if (!doc) return '';
+    if (this._docRef === doc && this._docCache != null) return this._docCache;
+
+    this._docLoading = true;
+    this._renderCtx();
+    const parts = [];
+    let total = 0;
+    for (let i = 1; i <= doc.numPages && total <= CTX_LIMIT + 2000; i++) {
+      const t = await this._rawPageText(i);
+      if (t) { parts.push(t); total += t.length; }
+    }
+    if (this.view.doc !== doc) { this._docLoading = false; return ''; } // 读取期间换了文档
+
+    const all = parts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+    this._docTrunc = all.length > CTX_LIMIT;
+    this._docCache = all.slice(0, CTX_LIMIT);
+    this._docRef = doc;
+    this._docLoading = false;
+    this._renderCtx();
+    return this._docCache;
+  }
+
+  /** 问答上下文：全文 / 当前页 / 自动（选中优先，退回当前页） */
+  async _context() {
+    if (this.ctxMode === 'doc') return (await this._loadDoc()) || '';
+    if (this.ctxMode === 'page') return this._pageText(this.view.current);
+    if (this.panel.srcText) return this.panel.srcText;
+    return this._pageText(this.view.current);
   }
 
   // ─────────────────────────── 发送

@@ -1,9 +1,9 @@
 /**
  * 设置弹窗：按 /api/meta 动态渲染服务商卡片，测试连接 / 保存 / 清缓存。
  */
-import { ICONS } from './icons.js?v=2026-11-30.3';
-import { toast } from './toast.js?v=2026-11-30.3';
-import { esc } from './common.js?v=2026-11-30.3';
+import { ICONS } from './icons.js?v=2026-11-30.4';
+import { toast } from './toast.js?v=2026-11-30.4';
+import { esc } from './common.js?v=2026-11-30.4';
 
 const $ = (id) => document.getElementById(id);
 

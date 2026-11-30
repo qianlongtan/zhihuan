@@ -1,5 +1,5 @@
 /** 右上角 toast：可堆叠，3s 自动消失。 */
-import { ICONS } from './icons.js?v=2026-11-30.3';
+import { ICONS } from './icons.js?v=2026-11-30.4';
 
 const root = () => document.getElementById('toasts');
 
