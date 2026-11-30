@@ -340,14 +340,26 @@ async def cache_clear():
 @app.middleware("http")
 async def no_cache_assets(request, call_next):
     """前端代码改动后浏览器必须拿到新版本，别用缓存的旧 JS。"""
-    resp = await call_next(request)
     path = request.url.path
-    if path == "/" or (
+    nocache = path == "/" or (
         path.startswith("/static/")
         and "/vendor/" not in path
         and path.endswith((".js", ".mjs", ".css", ".html"))
-    ):
+    )
+    if nocache:
+        # 丢掉条件请求头：否则服务器会回 304，浏览器继续用缓存里的旧文件
+        # （Edge 上实测出现过，Ctrl+F5 也救不回来）。
+        request.scope["headers"] = [
+            (k, v) for k, v in request.scope["headers"]
+            if k.lower() not in (b"if-none-match", b"if-modified-since")
+        ]
+
+    resp = await call_next(request)
+    if nocache:
         resp.headers["Cache-Control"] = "no-store, must-revalidate"
+        for h in ("etag", "last-modified"):
+            if h in resp.headers:
+                del resp.headers[h]
     return resp
 
 

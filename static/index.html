@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知幻 · PDF 划词翻译</title>
   <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=2026-11-30.3">
 </head>
 <body>
 
@@ -249,7 +249,7 @@
   // 避免「界面能看、按钮全没反应」时看不出原因。
   window.__zhBoot = { ok: false, build: '2026-11-30' };
   try {
-    await import('/static/app.js');
+    await import('/static/app.js?v=2026-11-30.3');
     window.__zhBoot.ok = true;
     console.log('[知幻] 启动成功 build 2026-11-30 |', location.href,
                 '| chat=', !!window.__zh?.chat);

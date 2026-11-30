@@ -6,7 +6,7 @@
  *  - 划词得到的是当前缩放下的页面相对 CSS px，入库前 ÷ scale；
  *  - 渲染时读页面容器的 --scale-factor 再 × scale，缩放重绘不漂移。
  */
-import { toast } from './toast.js';
+import { toast } from './toast.js?v=2026-11-30.3';
 
 /** 高亮色板：CSS 用色 + PDF C 值（0..1） */
 export const COLORS = [
