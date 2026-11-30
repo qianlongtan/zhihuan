@@ -1,7 +1,7 @@
 // common.js — 各面板共用的小工具，避免同一段代码抄三份。
 
 /** 前端代码版本：界面右下角会显示，用来确认浏览器加载的是不是新文件。 */
-export const APP_VERSION = '2026-11-30.2';
+export const APP_VERSION = '2026-11-30.3';
 
 /** HTML 转义：任何进 innerHTML 的用户/模型文本都先过这一步。 */
 export function esc(s) {

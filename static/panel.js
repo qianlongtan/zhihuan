@@ -9,7 +9,7 @@ import { toast } from './toast.js';
 import { esc, streamSSE } from './common.js';
 
 /** 本文件自己的版本号：顶栏会显示，混用新旧文件时一眼能看出来。 */
-export const PANEL_VERSION = '2026-11-30.2';
+export const PANEL_VERSION = '2026-11-30.3';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,7 +23,7 @@ export class TranslatePanel {
       errBox: $('errBox'), errMsg: $('errMsg'), errDetail: $('errDetail'),
       mockNote: $('mockNote'), result: $('result'), resultText: $('resultText'),
       caret: $('caret'), footMeta: $('footMeta'),
-      btnCopy: $('btnCopy'), btnRetrans: $('btnRetrans'),
+      btnCopy: $('btnCopy'), btnRetrans: $('btnRetrans'), btnClearOut: $('btnClearOut'),
       btnClear: $('btnClear'), btnPage: $('btnPage'), btnRetry: $('btnRetry'),
     };
 
@@ -48,6 +48,7 @@ export class TranslatePanel {
     this.el.btnCopy.addEventListener('click', () => this.copy());
     this.el.btnRetrans.addEventListener('click', () => this.retranslate());
     this.el.btnClear.addEventListener('click', () => this.clear());
+    this.el.btnClearOut.addEventListener('click', () => this.clearOutput());
     this.el.btnRetry.addEventListener('click', () => this.retranslate());
     this.el.btnPage.addEventListener('click', () => this.emitPageTranslate?.());
   }
@@ -108,6 +109,7 @@ export class TranslatePanel {
     this._setStatus('');
     this._setFootMeta('');
     this.el.btnCopy.disabled = true;
+    this.el.btnClearOut.disabled = true;
     this.el.btnRetrans.disabled = true;
     this.el.btnClear.disabled = true;
 
@@ -137,6 +139,7 @@ export class TranslatePanel {
     this.el.srcMeta.textContent = `${text.length} 字符`;
     this._toggleSrc(true);
     this.el.btnClear.disabled = false;
+    this.el.btnClearOut.disabled = true;
     this._start(this.srcText, false);
   }
 
@@ -158,6 +161,7 @@ export class TranslatePanel {
     this.outText = '';
     this.el.resultText.textContent = '';
     this.el.caret.hidden = true;
+    this.el.btnClearOut.disabled = true;
 
     this.state = 'loading';
     this._show('loading');
@@ -217,6 +221,7 @@ export class TranslatePanel {
           this.el.caret.hidden = true;
           this._renderStatus('done');
           this.el.btnCopy.disabled = !this.outText;
+          this.el.btnClearOut.disabled = !this.outText;
           this.el.btnRetrans.disabled = false;
           this.el.btnClear.disabled = false;
           break;
@@ -236,6 +241,7 @@ export class TranslatePanel {
         this.el.caret.hidden = true;
         this._renderStatus('done');
         this.el.btnCopy.disabled = false;
+        this.el.btnClearOut.disabled = false;
         this.el.btnRetrans.disabled = false;
         this.el.btnClear.disabled = false;
       } else if (this.state === 'loading') {
@@ -281,6 +287,7 @@ export class TranslatePanel {
     this.el.btnRetrans.disabled = false;
     this.el.btnClear.disabled = false;
     this.el.btnCopy.disabled = !this.outText;
+    this.el.btnClearOut.disabled = !this.outText;
   }
 
   // ─────────────────────────── 操作
@@ -303,6 +310,30 @@ export class TranslatePanel {
     }
   }
 
+  /** 只清空译文，保留选中的原文；清空后可直接换服务商重新翻译 */
+  clearOutput() {
+    this.abort?.abort();
+    this.abort = null;
+    this.gen++;                 // 作废所有在途流，避免清空后又冒出新分片
+    this.outText = '';
+    this.meta = null;
+    this.state = 'idle';
+    this.el.resultText.textContent = '';
+    this.el.caret.hidden = true;
+    this.el.btnCopy.disabled = true;
+    this.el.btnClearOut.disabled = true;
+    this.el.btnRetrans.disabled = !this.lastPayload;
+    this._setStatus('');
+    if (this.srcText) {
+      this._show('result');
+      this.el.resultText.textContent = '（译文已清空，可切换服务或点「重新翻译」）';
+      this._setFootMeta(`保留原文 ${this.srcText.length} 字`);
+    } else {
+      this._show('idle');
+      this._setFootMeta('');
+    }
+  }
+
   clear() {
     this.abort?.abort();
     this.abort = null;
@@ -321,6 +352,7 @@ export class TranslatePanel {
     this._setStatus('');
     this._setFootMeta('');
     this.el.btnCopy.disabled = true;
+    this.el.btnClearOut.disabled = true;
     this.el.btnRetrans.disabled = true;
     this.el.btnClear.disabled = true;
     this._show('idle');
