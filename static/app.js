@@ -1,15 +1,15 @@
 /**
  * 知幻 · 应用入口：组装顶栏、阅读视图、译文面板、设置弹窗。
  */
-import { ICONS } from './icons.js?v=2026-11-30.5';
-import { toast } from './toast.js?v=2026-11-30.5';
-import { PdfView } from './pdfview.js?v=2026-11-30.5';
-import { TranslatePanel } from './panel.js?v=2026-11-30.5';
-import { SettingsModal } from './settings.js?v=2026-11-30.5';
-import { ChatPane } from './chat.js?v=2026-11-30.5';
-import { AnnotManager } from './annot.js?v=2026-11-30.5';
-import { APP_VERSION } from './common.js?v=2026-11-30.5';
-import * as panelModule from './panel.js?v=2026-11-30.5';
+import { ICONS } from './icons.js?v=2026-11-30.6';
+import { toast } from './toast.js?v=2026-11-30.6';
+import { PdfView } from './pdfview.js?v=2026-11-30.6';
+import { TranslatePanel } from './panel.js?v=2026-11-30.6';
+import { SettingsModal } from './settings.js?v=2026-11-30.6';
+import { ChatPane } from './chat.js?v=2026-11-30.6';
+import { AnnotManager } from './annot.js?v=2026-11-30.6';
+import { APP_VERSION } from './common.js?v=2026-11-30.6';
+import * as panelModule from './panel.js?v=2026-11-30.6';
 
 const $ = (id) => document.getElementById(id);
 

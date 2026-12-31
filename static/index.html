@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知幻 · PDF 划词翻译</title>
   <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=2026-11-30.5">
+<link rel="stylesheet" href="/static/style.css?v=2026-11-30.6">
 </head>
 <body>
 
@@ -105,6 +105,17 @@
       <button class="ptab" data-tab="chat" role="tab" aria-selected="false">问答</button>
     </div>
 
+    <!-- 输入翻译：手动输入文字，复用下方原文/译文/状态与重译 -->
+    <div class="panel-input" id="panelInput">
+      <textarea id="inputText" rows="2" placeholder="输入要翻译的文字，Enter 翻译…" aria-label="输入要翻译的文字"></textarea>
+      <div class="input-actions">
+        <span class="input-hint">Enter 翻译 · Shift+Enter 换行</span>
+        <span class="input-spacer"></span>
+        <button class="btn small" id="inputClear" title="清空输入框">清空</button>
+        <button class="btn small primary" id="inputSend" title="翻译输入的文字">翻译</button>
+      </div>
+    </div>
+
     <div class="notes-pane v-pane" id="notesPane" hidden></div>
 
     <!-- AI 问答 -->
@@ -160,7 +171,7 @@
           <path d="M8 10h16M8 16h12M8 22h14"/>
           <path d="M24 26l5 5 7-9" opacity=".55"/>
         </svg>
-        <p>在左侧选中文字，译文出现在这里</p>
+        <p>在左侧选中文字，或在上方输入文字，译文出现在这里</p>
         <p class="ph-sub">划词即翻 · 结果逐字输出</p>
       </div>
 
@@ -254,7 +265,7 @@
   // 避免「界面能看、按钮全没反应」时看不出原因。
   window.__zhBoot = { ok: false, build: '2026-11-30' };
   try {
-    await import('/static/app.js?v=2026-11-30.5');
+    await import('/static/app.js?v=2026-11-30.6');
     window.__zhBoot.ok = true;
     console.log('[知幻] 启动成功 build 2026-11-30 |', location.href,
                 '| chat=', !!window.__zh?.chat);

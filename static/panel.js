@@ -4,14 +4,15 @@
  *  - 手工解析 fetch ReadableStream 的 SSE（EventSource 不支持 POST）；
  *  - 原文可折叠，译文逐字追加，出错保留可重试。
  */
-import { ICONS } from './icons.js?v=2026-11-30.5';
-import { toast } from './toast.js?v=2026-11-30.5';
-import { esc, streamSSE } from './common.js?v=2026-11-30.5';
+import { ICONS } from './icons.js?v=2026-11-30.6';
+import { toast } from './toast.js?v=2026-11-30.6';
+import { esc, streamSSE } from './common.js?v=2026-11-30.6';
 
 /** 本文件自己的版本号：顶栏会显示，混用新旧文件时一眼能看出来。 */
-export const PANEL_VERSION = '2026-11-30.5';
+export const PANEL_VERSION = '2026-11-30.6';
 
 const $ = (id) => document.getElementById(id);
+const MAX_TEXT = 20000; // 与后端 MAX_TEXT 一致
 
 export class TranslatePanel {
   constructor() {
@@ -25,6 +26,7 @@ export class TranslatePanel {
       caret: $('caret'), footMeta: $('footMeta'),
       btnCopy: $('btnCopy'), btnRetrans: $('btnRetrans'), btnClearOut: $('btnClearOut'),
       btnClear: $('btnClear'), btnPage: $('btnPage'), btnRetry: $('btnRetry'),
+      inputText: $('inputText'), inputSend: $('inputSend'), inputClear: $('inputClear'),
     };
 
     this.abort = null;
@@ -51,6 +53,22 @@ export class TranslatePanel {
     this.el.btnClearOut.addEventListener('click', () => this.clearOutput());
     this.el.btnRetry.addEventListener('click', () => this.retranslate());
     this.el.btnPage.addEventListener('click', () => this.emitPageTranslate?.());
+
+    // 输入翻译：Enter 发送、Shift+Enter 换行（与问答输入框一致）
+    const inputEl = this.el.inputText;
+    if (inputEl) {
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          this.translateInput(inputEl.value);
+        }
+        e.stopPropagation(); // 别把输入当成应用级快捷键
+      });
+    }
+    this.el.inputSend?.addEventListener('click', () => {
+      this.translateInput(inputEl?.value ?? '');
+    });
+    this.el.inputClear?.addEventListener('click', () => this.clearInput());
   }
 
   /** 是否需要在新译文出现时滚回顶部 */
@@ -141,6 +159,44 @@ export class TranslatePanel {
     this.el.btnClear.disabled = false;
     this.el.btnClearOut.disabled = true;
     this._start(this.srcText, false);
+  }
+
+  /** 输入翻译：把手动输入的文字送进同一套原文/译文/流式状态机 */
+  translateInput(text, { noCache = false } = {}) {
+    const t = String(text ?? '').replace(/\r\n?/g, '\n').trim();
+    if (!t) { toast('请输入要翻译的文字', 'info'); return false; }
+    if (t.length > MAX_TEXT) {
+      toast(`输入太长：最多 ${MAX_TEXT} 字符（当前 ${t.length}）`, 'error', 4000);
+      return false;
+    }
+
+    this.srcText = t;
+    this.srcPageNo = null;
+    this.userScrolled = false;
+    this.outText = '';
+    this.meta = null;
+    this.lastPayload = { text: t, page: null, manual: true };
+    this.el.resultText.textContent = '';
+    this.el.caret.hidden = true;
+    this.el.srcBody.textContent = t;
+    this.el.srcPage.textContent = '输入';
+    this.el.srcMeta.textContent = `${t.length} 字符`;
+    this._toggleSrc(false);
+    this._setStatus('');
+    this._setFootMeta('');
+    this.el.btnCopy.disabled = true;
+    this.el.btnClearOut.disabled = true;
+    this.el.btnRetrans.disabled = true;
+    this.el.btnClear.disabled = true;
+
+    this._start(t, noCache);
+    return true;
+  }
+
+  clearInput() {
+    if (!this.el.inputText) return;
+    this.el.inputText.value = '';
+    this.el.inputText.focus();
   }
 
   // ─────────────────────────── 翻译请求
@@ -265,6 +321,7 @@ export class TranslatePanel {
 
     const bits = [];
     if (this.srcPageNo) bits.push(`第 ${this.srcPageNo} 页`);
+    else if (this.lastPayload?.manual) bits.push('手动输入');
     if (phase === 'done') {
       bits.push(this.outText.length + ' 字');
       if (m.cached) bits.push('来自缓存');
@@ -348,6 +405,7 @@ export class TranslatePanel {
     this.el.srcBody.textContent = '';
     this.el.srcPage.textContent = '';
     this.el.srcMeta.textContent = '';
+    if (this.el.inputText) this.el.inputText.value = '';
     this._toggleSrc(false);
     this._setStatus('');
     this._setFootMeta('');
