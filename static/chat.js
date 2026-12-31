@@ -6,8 +6,8 @@
  *    绝不把未转义文本塞进 innerHTML；
  *  - 当前服务商 chat=false 时整块降级为说明，切换服务商后实时刷新。
  */
-import { toast } from './toast.js?v=2026-11-30.6';
-import { esc, streamSSE } from './common.js?v=2026-11-30.6';
+import { toast } from './toast.js?v=2026-12-31';
+import { esc, streamSSE } from './common.js?v=2026-12-31';
 
 const $ = (id) => document.getElementById(id);
 
