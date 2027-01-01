@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知幻 · PDF 划词翻译</title>
   <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=2026-12-31">
+<link rel="stylesheet" href="/static/style.css?v=2027-01-01">
 </head>
 <body>
 
@@ -101,18 +101,66 @@
   <aside class="panel" id="panel" data-view="trans">
     <div class="panel-tabs" id="panelTabs" role="tablist">
       <button class="ptab active" data-tab="trans" role="tab" aria-selected="true">翻译</button>
+      <button class="ptab" data-tab="input" role="tab" aria-selected="false">输入</button>
       <button class="ptab" data-tab="notes" role="tab" aria-selected="false">笔记<span class="ptab-n" id="notesCount" hidden>0</span></button>
       <button class="ptab" data-tab="chat" role="tab" aria-selected="false">问答</button>
     </div>
 
-    <!-- 输入翻译：手动输入文字，复用下方原文/译文/状态与重译 -->
-    <div class="panel-input" id="panelInput">
-      <textarea id="inputText" rows="2" placeholder="输入要翻译的文字，Enter 翻译…" aria-label="输入要翻译的文字"></textarea>
-      <div class="input-actions">
-        <span class="input-hint">Enter 翻译 · Shift+Enter 换行</span>
-        <span class="input-spacer"></span>
-        <button class="btn small" id="inputClear" title="清空输入框">清空</button>
-        <button class="btn small primary" id="inputSend" title="翻译输入的文字">翻译</button>
+    <!-- 输入翻译：独立视图，手动输入文字翻译，与划词翻译互不覆盖 -->
+    <div class="input-pane v-pane" id="inputPane" hidden>
+      <div class="ip-composer">
+        <textarea id="ipText" rows="4" placeholder="输入要翻译的文字，Enter 翻译…" aria-label="输入要翻译的文字"></textarea>
+        <div class="ip-actions">
+          <span class="ip-hint">Enter 翻译 · Shift+Enter 换行</span>
+          <span class="ip-spacer"></span>
+          <button class="btn small" id="ipClearInput" title="清空输入框">清空</button>
+          <button class="btn small primary" id="ipSend" title="翻译输入的文字">翻译</button>
+        </div>
+      </div>
+
+      <div class="ip-status" id="ipStatus" hidden></div>
+
+      <div class="ip-main" id="ipMain">
+        <div class="mock-note" id="ipMockNote" hidden>
+          <span class="ic" data-icon="zap"></span>
+          <span>当前是<b>离线示例</b>，译文为占位内容。到<a href="#" id="ipMockGoSettings">设置</a>填入密钥即可使用真实翻译。</span>
+        </div>
+
+        <div class="ph idle" id="ipPhIdle">
+          <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M10 12h20M10 19h14M10 26h10"/>
+            <path d="M27 24l4 4 6-8" opacity=".55"/>
+          </svg>
+          <p>在上方输入文字，译文出现在这里</p>
+          <p class="ph-sub">支持英文或其他语言 · 结果逐字输出</p>
+        </div>
+
+        <div class="ph loading" id="ipPhLoading" hidden>
+          <div class="skel skel-a"></div>
+          <div class="skel skel-b"></div>
+          <div class="skel skel-c"></div>
+        </div>
+
+        <div class="err-box" id="ipErrBox" hidden>
+          <div class="err-head"><span class="ic" data-icon="alert"></span><span>翻译失败</span></div>
+          <div class="err-msg" id="ipErrMsg"></div>
+          <button class="btn small" id="ipRetry">重试</button>
+        </div>
+
+        <div class="result" id="ipResult" hidden>
+          <div class="result-text" id="ipResultText"></div>
+          <span class="caret" id="ipCaret" hidden></span>
+        </div>
+      </div>
+
+      <div class="ip-foot">
+        <div class="foot-meta" id="ipFootMeta"></div>
+        <div class="foot-actions">
+          <button class="btn small ghost" id="ipCopy" disabled title="复制译文"><span class="ic" data-icon="copy"></span>复制</button>
+          <button class="btn small ghost" id="ipClearOut" disabled title="只清空译文，保留上方输入"><span class="ic" data-icon="x"></span>清译文</button>
+          <button class="btn small ghost" id="ipRetrans" disabled title="重新翻译（忽略缓存）"><span class="ic" data-icon="refresh"></span>重新翻译</button>
+          <button class="btn small ghost danger" id="ipClear" disabled title="清空全部（输入和译文）"><span class="ic" data-icon="trash"></span></button>
+        </div>
       </div>
     </div>
 
@@ -171,7 +219,7 @@
           <path d="M8 10h16M8 16h12M8 22h14"/>
           <path d="M24 26l5 5 7-9" opacity=".55"/>
         </svg>
-        <p>在左侧选中文字，或在上方输入文字，译文出现在这里</p>
+        <p>在左侧选中文字，译文出现在这里</p>
         <p class="ph-sub">划词即翻 · 结果逐字输出</p>
       </div>
 
@@ -263,11 +311,11 @@
 <script type="module">
   // 启动自检：任何模块加载/初始化失败都直接在页面底部显示，
   // 避免「界面能看、按钮全没反应」时看不出原因。
-  window.__zhBoot = { ok: false, build: '2026-12-31' };
+  window.__zhBoot = { ok: false, build: '2027-01-01' };
   try {
-    await import('/static/app.js?v=2026-12-31');
+    await import('/static/app.js?v=2027-01-01');
     window.__zhBoot.ok = true;
-    console.log('[知幻] 启动成功 build 2026-12-31 |', location.href,
+    console.log('[知幻] 启动成功 build 2027-01-01 |', location.href,
                 '| chat=', !!window.__zh?.chat);
   } catch (e) {
     window.__zhBoot.err = String(e);

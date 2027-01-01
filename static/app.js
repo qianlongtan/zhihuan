@@ -1,15 +1,16 @@
 /**
  * 知幻 · 应用入口：组装顶栏、阅读视图、译文面板、设置弹窗。
  */
-import { ICONS } from './icons.js?v=2026-12-31';
-import { toast } from './toast.js?v=2026-12-31';
-import { PdfView } from './pdfview.js?v=2026-12-31';
-import { TranslatePanel } from './panel.js?v=2026-12-31';
-import { SettingsModal } from './settings.js?v=2026-12-31';
-import { ChatPane } from './chat.js?v=2026-12-31';
-import { AnnotManager } from './annot.js?v=2026-12-31';
-import { APP_VERSION } from './common.js?v=2026-12-31';
-import * as panelModule from './panel.js?v=2026-12-31';
+import { ICONS } from './icons.js?v=2027-01-01';
+import { toast } from './toast.js?v=2027-01-01';
+import { PdfView } from './pdfview.js?v=2027-01-01';
+import { TranslatePanel } from './panel.js?v=2027-01-01';
+import { InputPane } from './input.js?v=2027-01-01';
+import { SettingsModal } from './settings.js?v=2027-01-01';
+import { ChatPane } from './chat.js?v=2027-01-01';
+import { AnnotManager } from './annot.js?v=2027-01-01';
+import { APP_VERSION } from './common.js?v=2027-01-01';
+import * as panelModule from './panel.js?v=2027-01-01';
 
 const $ = (id) => document.getElementById(id);
 
@@ -51,12 +52,13 @@ const pagesEl = $('pages');
 const panelEl = $('panel');
 
 const panel = new TranslatePanel();
+const inputPane = new InputPane({ openSettings: () => settingsModal.open() });
 
 let annots = null; // PdfView 之后创建（hook 运行时已就位）
 
 const view = new PdfView(reader, pagesEl, {
   onSelect(sel) {
-    if (panelEl.dataset.view === 'notes') switchTab('trans'); // 划词即回翻译视图
+    if (panelEl.dataset.view === 'notes' || panelEl.dataset.view === 'input') switchTab('trans'); // 划词即回翻译视图
     panel.onSelect({ text: sel.text, page: sel.page, auto: state.auto });
     annots?.onSelection(sel);
     if (panelEl.dataset.view === 'chat') chat.refresh(); // 问答上下文跟着选区更新
@@ -222,6 +224,7 @@ document.addEventListener('keydown', (e) => {
 /** 视图名 → 该视图需要显示的面板块（.v-pane 的 id 列表）；翻译视图没有额外块 */
 const VIEW_PANES = {
   trans: [],
+  input: ['inputPane'],
   notes: ['notesPane'],
   chat: ['chatPane'],
 };
@@ -238,8 +241,19 @@ function switchTab(name) {
   document.querySelectorAll('.v-pane').forEach((el) => {
     el.hidden = !show.includes(el.id);
   });
+  if (name === 'input') inputPane.focus();
   if (name === 'notes') annots.renderNotes($('notesPane'));
   if (name === 'chat') chat.show();
+}
+
+/** 切换服务商/语言/设置后：重译当前正在用的翻译视图（输入页优先，其次划词页） */
+function retranslateCurrent() {
+  const primary = panelEl.dataset.view === 'input' ? inputPane : panel;
+  const other = primary === inputPane ? panel : inputPane;
+  const target = primary.lastPayload ? primary : other;
+  if (!target.lastPayload) return false;
+  target.retranslate();
+  return true;
 }
 document.querySelectorAll('.ptab').forEach((b) =>
   b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -431,6 +445,10 @@ async function refreshMeta() {
     panel.sourceLang = settings.source_lang;
     panel.targetLang = settings.target_lang;
     panel.setMockNote(settings.active === 'mock');
+    inputPane.providerNames = panel.providerNames;
+    inputPane.sourceLang = settings.source_lang;
+    inputPane.targetLang = settings.target_lang;
+    inputPane.setMockNote(settings.active === 'mock');
     chat.refresh(); // 问答面板能力/上下文跟上初始配置
   } catch (err) {
     console.error(err);
@@ -497,14 +515,14 @@ $('providerSel').addEventListener('change', async (e) => {
     state.settings = j;
     updateProvDot(state.meta, j);
     panel.setMockNote(j.active === 'mock');
+    inputPane.setMockNote(j.active === 'mock');
     chat.refresh(); // 切换服务商后实时刷新问答能力提示
-    // 切换服务商：用新配置重译当前选中的内容
+    // 切换服务商：用新配置重译当前正在看的翻译内容（划词 / 输入）
     const nm = state.meta.providers.find(p => p.id === id)?.name || id;
-    if (panel.lastPayload) {
-      panel.retranslate();
+    if (retranslateCurrent()) {
       toast(`已用「${nm}」重新翻译`, 'success');
     } else {
-      toast(`已切换到「${nm}」，选中一段文字即可翻译`, 'success');
+      toast(`已切换到「${nm}」，输入或选中文字即可翻译`, 'success');
     }
   } catch (err) {
     e.target.value = state.settings?.active;
@@ -524,8 +542,8 @@ $('langSel').addEventListener('change', async (e) => {
     if (!res.ok) throw new Error(j.detail || `HTTP ${res.status}`);
     state.settings = j;
     panel.targetLang = j.target_lang;
-    if (panel.lastPayload) {
-      panel.retranslate(); // 换目标语言后按新语言重译当前选中
+    inputPane.targetLang = j.target_lang;
+    if (retranslateCurrent()) {
       const ln = state.meta.languages.find(l => l.code === j.target_lang)?.name || j.target_lang;
       toast(`已按「${ln}」重新翻译`, 'success');
     }
@@ -557,15 +575,17 @@ const settingsModal = new SettingsModal({
     panel.sourceLang = j.source_lang;
     panel.targetLang = j.target_lang;
     panel.setMockNote(j.active === 'mock');
+    inputPane.sourceLang = j.source_lang;
+    inputPane.targetLang = j.target_lang;
+    inputPane.setMockNote(j.active === 'mock');
     $('langSel').value = j.target_lang;
     chat.refresh(); // 设置里换了服务商，问答面板同步刷新能力提示
-    // 设置里换了服务商/语言：用新配置重译当前选中的内容（无选中时自动跳过）
+    // 设置里换了服务商/语言：用新配置重译当前翻译视图里的内容（无内容时自动跳过）
     const nm = state.meta.providers.find(p => p.id === j.active)?.name || j.active;
-    if (panel.lastPayload) {
-      panel.retranslate();
+    if (retranslateCurrent()) {
       if (j.active !== prevActive) toast(`已用「${nm}」重新翻译`, 'success');
     } else if (j.active !== prevActive) {
-      toast(`已切换到「${nm}」，选中一段文字即可翻译`, 'success');
+      toast(`已切换到「${nm}」，输入或选中文字即可翻译`, 'success');
     }
   },
 });
@@ -603,4 +623,4 @@ panel.emitPageTranslate = async () => {
 refreshMeta();
 
 // 自测钩子：给 Playwright 断言视图缩放/标注列表/保存路径/问答面板用（不参与业务逻辑）
-window.__zh = { view, annots, state, settingsModal, switchTab, chat, panel };
+window.__zh = { view, annots, state, settingsModal, switchTab, chat, panel, inputPane };
