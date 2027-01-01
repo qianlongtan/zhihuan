@@ -1,16 +1,16 @@
 /**
  * 知幻 · 应用入口：组装顶栏、阅读视图、译文面板、设置弹窗。
  */
-import { ICONS } from './icons.js?v=2027-01-01';
-import { toast } from './toast.js?v=2027-01-01';
-import { PdfView } from './pdfview.js?v=2027-01-01';
-import { TranslatePanel } from './panel.js?v=2027-01-01';
-import { InputPane } from './input.js?v=2027-01-01';
-import { SettingsModal } from './settings.js?v=2027-01-01';
-import { ChatPane } from './chat.js?v=2027-01-01';
-import { AnnotManager } from './annot.js?v=2027-01-01';
-import { APP_VERSION } from './common.js?v=2027-01-01';
-import * as panelModule from './panel.js?v=2027-01-01';
+import { ICONS } from './icons.js?v=2027-01-01.2';
+import { toast } from './toast.js?v=2027-01-01.2';
+import { PdfView } from './pdfview.js?v=2027-01-01.2';
+import { TranslatePanel } from './panel.js?v=2027-01-01.2';
+import { InputPane } from './input.js?v=2027-01-01.2';
+import { SettingsModal } from './settings.js?v=2027-01-01.2';
+import { ChatPane } from './chat.js?v=2027-01-01.2';
+import { AnnotManager } from './annot.js?v=2027-01-01.2';
+import { APP_VERSION } from './common.js?v=2027-01-01.2';
+import * as panelModule from './panel.js?v=2027-01-01.2';
 
 const $ = (id) => document.getElementById(id);
 

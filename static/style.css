@@ -423,13 +423,13 @@ kbd {
 .ip-composer textarea {
   display: block;
   width: 100%;
-  min-height: 92px;
-  max-height: 260px;
+  min-height: 46px;
+  max-height: 130px;
   resize: vertical;
   border: 1px solid var(--c-line-strong);
   border-radius: var(--r);
   background: #fff;
-  padding: 9px 10px;
+  padding: 6px 9px;
   font-family: var(--font-ui);
   font-size: 13px;
   line-height: 1.6;

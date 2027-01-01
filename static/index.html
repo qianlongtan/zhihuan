@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>知幻 · PDF 划词翻译</title>
   <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=2027-01-01">
+<link rel="stylesheet" href="/static/style.css?v=2027-01-01.2">
 </head>
 <body>
 
@@ -109,9 +109,9 @@
     <!-- 输入翻译：独立视图，手动输入文字翻译，与划词翻译互不覆盖 -->
     <div class="input-pane v-pane" id="inputPane" hidden>
       <div class="ip-composer">
-        <textarea id="ipText" rows="4" placeholder="输入要翻译的文字，Enter 翻译…" aria-label="输入要翻译的文字"></textarea>
+        <textarea id="ipText" rows="2" placeholder="输入要翻译的文字，自动翻译…" aria-label="输入要翻译的文字"></textarea>
         <div class="ip-actions">
-          <span class="ip-hint">Enter 翻译 · Shift+Enter 换行</span>
+          <span class="ip-hint">输入后自动翻译 · Shift+Enter 换行</span>
           <span class="ip-spacer"></span>
           <button class="btn small" id="ipClearInput" title="清空输入框">清空</button>
           <button class="btn small primary" id="ipSend" title="翻译输入的文字">翻译</button>
@@ -311,11 +311,11 @@
 <script type="module">
   // 启动自检：任何模块加载/初始化失败都直接在页面底部显示，
   // 避免「界面能看、按钮全没反应」时看不出原因。
-  window.__zhBoot = { ok: false, build: '2027-01-01' };
+  window.__zhBoot = { ok: false, build: '2027-01-01.2' };
   try {
-    await import('/static/app.js?v=2027-01-01');
+    await import('/static/app.js?v=2027-01-01.2');
     window.__zhBoot.ok = true;
-    console.log('[知幻] 启动成功 build 2027-01-01 |', location.href,
+    console.log('[知幻] 启动成功 build 2027-01-01.2 |', location.href,
                 '| chat=', !!window.__zh?.chat);
   } catch (e) {
     window.__zhBoot.err = String(e);

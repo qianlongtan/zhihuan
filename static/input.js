@@ -2,12 +2,13 @@
  * 输入翻译面板：独立标签页里的手动输入 → 流式翻译视图。
  * 与 PDF 划词翻译（TranslatePanel）完全分开，互不覆盖原文与译文。
  */
-import { ICONS } from './icons.js?v=2027-01-01';
-import { toast } from './toast.js?v=2027-01-01';
-import { esc, streamSSE } from './common.js?v=2027-01-01';
+import { ICONS } from './icons.js?v=2027-01-01.2';
+import { toast } from './toast.js?v=2027-01-01.2';
+import { esc, streamSSE } from './common.js?v=2027-01-01.2';
 
 const $ = (id) => document.getElementById(id);
 const MAX_TEXT = 20000; // 与后端 MAX_TEXT 一致
+const AUTO_DELAY = 450;  // 停止输入后自动翻译的防抖时间（毫秒）
 
 export class InputPane {
   constructor({ openSettings } = {}) {
@@ -35,6 +36,8 @@ export class InputPane {
     this.state = 'idle';       // idle | loading | streaming | done | error
     this.lastPayload = null;   // 上一次翻译请求（重试用）
     this.userScrolled = false; // 用户手动滚动过则不再自动回顶
+    this._autoTimer = null;    // 输入防抖定时器（自动翻译）
+    this._composing = false;   // 输入法组词中不触发自动翻译
     this._autoScrollEl = this.el.main;
     this._autoScrollEl.addEventListener('scroll', () => {
       if (this._programmaticScroll) return;
@@ -49,6 +52,19 @@ export class InputPane {
         this.translate(inputEl.value);
       }
       e.stopPropagation(); // 别把输入当成应用级快捷键
+    });
+    // 输入即自动翻译：停止输入短暂停顿后自动发送，不需要再按翻译
+    inputEl.addEventListener('compositionstart', () => {
+      this._composing = true;
+      this._cancelAuto();
+    });
+    inputEl.addEventListener('compositionend', () => {
+      this._composing = false;
+      this._scheduleAuto();
+    });
+    inputEl.addEventListener('input', (e) => {
+      if (this._composing || e.isComposing) return;
+      this._scheduleAuto();
     });
     this.el.send.addEventListener('click', () => this.translate(inputEl.value));
     this.el.clearInput.addEventListener('click', () => this.clearInput());
@@ -95,10 +111,42 @@ export class InputPane {
 
   // ─────────────────────────── 翻译请求
 
+  _cancelAuto() {
+    if (this._autoTimer) {
+      clearTimeout(this._autoTimer);
+      this._autoTimer = null;
+    }
+  }
+
+  /** 输入变化后：清空则复位；有内容则防抖自动翻译（Enter/按钮仍可立即翻译） */
+  _scheduleAuto() {
+    this._cancelAuto();
+    const t = this.el.text.value.replace(/\r\n?/g, '\n').trim();
+    if (!t) { this._reset(true); return; }
+    // 文字变了：立即作废上一段在途请求，避免旧译文继续写入
+    if (this.abort || this.state === 'loading' || this.state === 'streaming') {
+      this.abort?.abort();
+      this.abort = null;
+      this.gen++;
+    }
+    if (t === this.lastPayload?.text && this.state === 'done') return; // 内容没变，不重复请求
+    this._autoTimer = setTimeout(() => {
+      this._autoTimer = null;
+      if (this._composing) return;
+      const cur = this.el.text.value.replace(/\r\n?/g, '\n').trim();
+      if (!cur) { this._reset(true); return; }
+      this.translate(cur, { auto: true });
+    }, AUTO_DELAY);
+  }
+
   /** 翻译输入框文字：校验后送进独立流式状态机 */
-  translate(text, { noCache = false } = {}) {
+  translate(text, { noCache = false, auto = false } = {}) {
+    this._cancelAuto();
     const t = String(text ?? '').replace(/\r\n?/g, '\n').trim();
-    if (!t) { toast('请输入要翻译的文字', 'info'); return false; }
+    if (!t) {
+      if (!auto) toast('请输入要翻译的文字', 'info');
+      return false;
+    }
     if (t.length > MAX_TEXT) {
       toast(`输入太长：最多 ${MAX_TEXT} 字符（当前 ${t.length}）`, 'error', 4000);
       return false;
@@ -123,16 +171,20 @@ export class InputPane {
   }
 
   clearInput() {
+    this._cancelAuto();
     this.el.text.value = '';
+    this._reset(true);
     this.el.text.focus();
   }
 
   retranslate() {
+    this._cancelAuto();
     if (!this.lastPayload) return;
     this._start(this.lastPayload.text, true);
   }
 
   _start(text, noCache) {
+    this._cancelAuto();
     this.abort?.abort();
     const ac = new AbortController();
     this.abort = ac;
@@ -293,6 +345,7 @@ export class InputPane {
 
   /** 只清空译文，保留输入文字；清空后可直接换服务商重新翻译 */
   clearOutput() {
+    this._cancelAuto();
     this.abort?.abort();
     this.abort = null;
     this.gen++;                 // 作废所有在途流，避免清空后又冒出新分片
@@ -315,7 +368,8 @@ export class InputPane {
     }
   }
 
-  clear() {
+  /** 复位译文区；keepInput=true 时保留输入框里已有的文字 */
+  _reset(keepInput = false) {
     this.abort?.abort();
     this.abort = null;
     this.gen++;
@@ -326,7 +380,7 @@ export class InputPane {
     this.lastPayload = null;
     this.userScrolled = false;
     this.el.resultText.textContent = '';
-    this.el.text.value = '';
+    if (!keepInput) this.el.text.value = '';
     this._setStatus('');
     this._setFootMeta('');
     this.el.btnCopy.disabled = true;
@@ -334,5 +388,10 @@ export class InputPane {
     this.el.btnRetrans.disabled = true;
     this.el.btnClear.disabled = true;
     this._show('idle');
+  }
+
+  clear() {
+    this._cancelAuto();
+    this._reset(false);
   }
 }
